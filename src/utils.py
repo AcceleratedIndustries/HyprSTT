@@ -4,43 +4,44 @@ import subprocess
 import json
 from typing import Optional, List
 
-def setup_logger(name: str) -> logging.Logger:
+def setup_logger(name: str, console: bool = True) -> logging.Logger:
     """
     Set up and return a logger
-    
+
     Args:
         name: Logger name
-        
+        console: Whether to log to console (set False for TUI mode)
+
     Returns:
         Configured logger
     """
     # Create logger
     logger = logging.getLogger(name)
     logger.setLevel(logging.INFO)
-    
-    # Create console handler
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(logging.INFO)
-    
+
+    # Clear any existing handlers to avoid duplicates
+    logger.handlers.clear()
+
     # Create formatter
     formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
-    console_handler.setFormatter(formatter)
-    
-    # Add handler to logger
-    logger.addHandler(console_handler)
-    
+
+    # Create console handler only if requested (not in TUI mode)
+    if console:
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.INFO)
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
+
     # Create log directory if it doesn't exist
     log_dir = os.path.expanduser("~/.local/share/hyprstt/logs")
     os.makedirs(log_dir, exist_ok=True)
-    
-    # Create file handler
+
+    # Create file handler (always log to file)
     file_handler = logging.FileHandler(os.path.join(log_dir, f"{name}.log"))
     file_handler.setLevel(logging.INFO)
     file_handler.setFormatter(formatter)
-    
-    # Add handler to logger
     logger.addHandler(file_handler)
-    
+
     return logger
 
 def get_config_path() -> str:

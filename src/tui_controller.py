@@ -6,13 +6,15 @@ import os
 import sys
 import threading
 import signal
+import logging
 from typing import Optional
 
 from .main import WhisperSTTController
 from .tui import HyprSTTTUI
 from .utils import setup_logger
 
-logger = setup_logger("hyprstt.tui_controller")
+# Disable console logging for TUI mode to prevent interfering with Textual rendering
+logger = setup_logger("hyprstt.tui_controller", console=False)
 
 
 class TUIWhisperSTTController(WhisperSTTController):
@@ -27,10 +29,24 @@ class TUIWhisperSTTController(WhisperSTTController):
         Args:
             config_path: Path to configuration file
         """
+        # Disable console logging for all HyprSTT loggers to prevent TUI interference
+        self._disable_console_logging()
+
         # Initialize without Qt app (TUI will handle the UI)
         super().__init__(config_path=config_path, qt_app=None)
         self.tui_app = None
         self._original_process_audio = None
+
+    def _disable_console_logging(self):
+        """Disable console logging for all loggers to prevent TUI interference"""
+        # Get all existing loggers that start with 'hyprstt'
+        for logger_name in list(logging.Logger.manager.loggerDict.keys()):
+            if logger_name.startswith('hyprstt'):
+                log = logging.getLogger(logger_name)
+                # Remove console handlers, keep file handlers
+                for handler in log.handlers[:]:
+                    if isinstance(handler, logging.StreamHandler) and not isinstance(handler, logging.FileHandler):
+                        log.removeHandler(handler)
 
     def _on_transcription_complete(self, text: str):
         """
