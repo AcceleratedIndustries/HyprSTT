@@ -96,9 +96,15 @@ class TUIWhisperSTTController(WhisperSTTController):
 
         def toggle_handler(sig, frame):
             logger.info("Toggle signal (SIGUSR1) received from external script")
-            # Use Textual's thread-safe method to trigger toggle
+            # Signal handlers run in the main thread, so we can call directly
+            # Use action_toggle_recording from TUI if available, otherwise call controller directly
             if self.tui_app and self.tui_app.is_running:
-                self.tui_app.call_from_thread(self._toggle_recording)
+                # Post a message to the app's message queue (thread-safe)
+                try:
+                    self.tui_app.action_toggle_recording()
+                except Exception as e:
+                    logger.error(f"Failed to trigger toggle via TUI: {e}")
+                    self._toggle_recording()
             else:
                 # Fallback if TUI isn't running yet
                 self._toggle_recording()
